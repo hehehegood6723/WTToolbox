@@ -39,7 +39,7 @@ from ...core import (
 )
 from ...core import cleaner, trash
 from .. import icons, theme, widgets
-from ..rwr_overlay import RegionSelector, RwrOverlay
+from ..rwr_overlay import RegionSelector, RwrOverlay, AirInfoOverlay
 from ...core import rwr
 
 __all__ = ["ToolsPage"]
@@ -77,7 +77,7 @@ class ToolsPage(QWidget):
         self.subnav.add_page("日志查看", self._build_log_tool(), icon_name="text")
         self.subnav.add_page("完整性自检", self._build_check_tool(), icon_name="shield")
         self.subnav.add_page("回收站", self._build_trash_tool(), icon_name="trash")
-        self.subnav.add_page("RWR 悬浮窗", self._build_rwr_tool(), icon_name="crosshair")
+        self.subnav.add_page("WT空战辅助 0.0.2", self._build_rwr_tool(), icon_name="crosshair")
 
         outer.addWidget(self.subnav)
 
@@ -690,12 +690,12 @@ class ToolsPage(QWidget):
             )
 
 
-    # =========================================================== 6. RWR overlay ==
+    # =================================================== 6. WT空战辅助 0.0.2 ==
     def _build_rwr_tool(self) -> QWidget:
         page = widgets.ScrollColumn()
         card = widgets.Card(
-            "RWR 悬浮窗",
-            "读取屏幕上的雷达告警代号，列出可能对应的载具（最多 3 种）；只读屏幕像素",
+            "WT空战辅助 0.0.2",
+            "雷达告警悬浮窗 + 当前座机数据；只读屏幕像素，悬浮窗只画文字",
             icon_name="crosshair",
         )
         self.rwr_status = widgets.make_label("正在检查 Windows OCR…", "Muted")
@@ -703,24 +703,39 @@ class ToolsPage(QWidget):
 
         row = QHBoxLayout()
         row.setSpacing(9)
+        row.addWidget(widgets.primary_button("框选 RWR 区域", "search", self._rwr_select_region))
         row.addWidget(
-            widgets.primary_button("框选 RWR 区域", "search", self._rwr_select_region)
+            widgets.ghost_button(
+                "框选右上角区域", "monitor",
+                lambda: self._air_select_box("air_rwr_rect", "右上角显示区域"),
+            )
         )
         row.addWidget(
-            widgets.ghost_button("显示悬浮窗", "eye", lambda: self._rwr_show(True))
+            widgets.ghost_button(
+                "框选左下角区域", "monitor",
+                lambda: self._air_select_box("air_info_rect", "左下角显示区域"),
+            )
         )
-        row.addWidget(
-            widgets.ghost_button("隐藏悬浮窗", "eye", lambda: self._rwr_show(False))
-        )
-        row.addStretch(1)
         card.add_layout(row)
 
-        self.rwr_lock = widgets.CheckBox("锁定悬浮窗（鼠标穿透，不能拖动）")
+        row2 = QHBoxLayout()
+        row2.setSpacing(9)
+        row2.addWidget(widgets.primary_button("选择当前战机", "plane", self._air_pick_aircraft))
+        row2.addWidget(widgets.ghost_button("显示悬浮窗", "eye", lambda: self._air_show(True)))
+        row2.addWidget(widgets.ghost_button("隐藏悬浮窗", "eye", lambda: self._air_show(False)))
+        card.add_layout(row2)
+
+        self.rwr_lock = widgets.CheckBox("锁定悬浮窗（鼠标穿透，不能拖动/折叠）")
         self.rwr_lock.toggled.connect(self._rwr_set_locked)
         card.add(self.rwr_lock)
 
-        self.rwr_region_label = widgets.make_label("尚未选择区域", "Faint")
-        card.add(self.rwr_region_label)
+        self.rwr_region_label = widgets.make_label("RWR 区域：未选择", "Faint")
+        self.air_rwr_label = widgets.make_label("右上角区域：未选择", "Faint")
+        self.air_info_label = widgets.make_label("左下角区域：未选择", "Faint")
+        self.air_aircraft_label = widgets.make_label("当前战机：未选择", "Faint")
+        for label in (self.rwr_region_label, self.air_rwr_label, self.air_info_label,
+                      self.air_aircraft_label):
+            card.add(label)
 
         self.rwr_current = widgets.make_label("未识别到代号", "Muted")
         self.rwr_current.setWordWrap(True)
@@ -729,11 +744,9 @@ class ToolsPage(QWidget):
 
         ref = widgets.Card("对照表", "来自中文 Wiki 的「RWR 显示威胁对应类型」表")
         table = widgets.selectable_table(
-            ["代号", "类型", "可能载具", "对应雷达"],
-            stretch_column=2,
-            row_height=26,
+            ["代号", "类型", "可能载具", "对应雷达"], stretch_column=2, row_height=26,
         )
-        table.setMinimumHeight(260)
+        table.setMinimumHeight(240)
         for code, entry in sorted(rwr.table().items()):
             row_index = table.rowCount()
             table.insertRow(row_index)
@@ -747,39 +760,97 @@ class ToolsPage(QWidget):
         page.add(ref)
         return page
 
-    def _rwr_overlay(self) -> RwrOverlay:
+    # ------------------------------------------------------- overlays ---
+    def _air_rwr_overlay(self) -> "RwrOverlay":
         overlay = getattr(self.ctx, "rwr_overlay", None)
         if overlay is None:
             overlay = RwrOverlay(self.ctx)
             self.ctx.rwr_overlay = overlay
         return overlay
 
+    def _air_info_overlay(self) -> "AirInfoOverlay":
+        overlay = getattr(self.ctx, "air_info_overlay", None)
+        if overlay is None:
+            overlay = AirInfoOverlay(self.ctx)
+            self.ctx.air_info_overlay = overlay
+        return overlay
+
+    # ---------------------------------------------------- box selection ---
     def _rwr_select_region(self) -> None:
-        selector = RegionSelector(self._rwr_region_chosen)
-        selector.start()
+        def done(rect):
+            if rect is None:
+                self.ctx.notify(self, "已取消框选", "info")
+                return
+            self.ctx.settings.set("rwr_region", list(rect))
+            x, y, w, h = rect
+            self.rwr_region_label.setText(f"RWR 区域：X {x}  Y {y}  宽 {w}  高 {h}")
+            self.ctx.notify(self, "已保存 RWR 区域", "success")
+        RegionSelector(done, hint="拖动框选雷达告警接收器区域　·　Esc 取消").start()
 
-    def _rwr_region_chosen(self, rect) -> None:
-        if rect is None:
-            self.ctx.notify(self, "已取消框选", "info")
+    def _air_select_box(self, setting: str, label: str) -> None:
+        def done(rect):
+            if rect is None:
+                self.ctx.notify(self, "已取消框选", "info")
+                return
+            self.ctx.settings.set(setting, list(rect))
+            self._air_refresh_labels()
+            self.ctx.notify(self, f"已保存{label}", "success")
+            self._air_show(True)
+        RegionSelector(done, hint=f"拖动框选{label}（悬浮窗只能待在这块里）　·　Esc 取消").start()
+
+    def _air_refresh_labels(self) -> None:
+        for setting, label in (
+            ("rwr_region", "rwr_region_label"),
+            ("air_rwr_rect", "air_rwr_label"),
+            ("air_info_rect", "air_info_label"),
+        ):
+            raw = self.ctx.settings.get(setting)
+            widget = getattr(self, label, None)
+            if widget is None:
+                continue
+            if isinstance(raw, (list, tuple)) and len(raw) == 4:
+                x, y, w, h = (int(v) for v in raw)
+                widget.setText(f"{setting}：X {x}  Y {y}  宽 {w}  高 {h}")
+        slug = self.ctx.settings.get("air_aircraft") or ""
+        if slug and hasattr(self, "air_aircraft_label"):
+            from ...core import aircraft as air
+
+            self.air_aircraft_label.setText(f"当前战机：{air.details(slug).get('name')}")
+
+    # --------------------------------------------------------- aircraft ---
+    def _air_pick_aircraft(self) -> None:
+        from ...core import wtdata
+        from ..dialogs.vehicle_picker import VehiclePickerDialog
+
+        current = self.ctx.settings.get("air_aircraft") or ""
+        dialog = VehiclePickerDialog(
+            self.ctx, self, title="选择当前驾驶的战机",
+            initial=wtdata.find(current) if current else None, same_class_as=None,
+        )
+        if dialog.exec() != VehiclePickerDialog.Accepted or dialog.selected is None:
             return
-        self.ctx.settings.set("rwr_region", list(rect))
-        x, y, w, h = rect
-        self.rwr_region_label.setText(f"已选择区域：X {x}  Y {y}  宽 {w}  高 {h}")
-        self.ctx.notify(self, "已保存 RWR 区域", "success")
-        self._rwr_show(True)
+        self.ctx.settings.set("air_aircraft", dialog.selected.slug)
+        self._air_refresh_labels()
+        self._air_info_overlay().refresh()
+        self.ctx.notify(self, "已更新当前战机", "success")
 
-    def _rwr_show(self, show: bool) -> None:
-        overlay = self._rwr_overlay()
+    # ----------------------------------------------------------- show ---
+    def _air_show(self, show: bool) -> None:
+        rwr_overlay = self._air_rwr_overlay()
+        info_overlay = self._air_info_overlay()
         if show:
-            overlay.start()
+            rwr_overlay.start()
+            info_overlay.start()
             self.ctx.notify(self, "悬浮窗已显示", "success")
-            self._rwr_refresh()
         else:
-            overlay.stop()
+            rwr_overlay.stop()
+            info_overlay.stop()
             self.ctx.notify(self, "悬浮窗已隐藏", "info")
+        self._air_refresh_labels()
 
     def _rwr_set_locked(self, locked: bool) -> None:
-        self._rwr_overlay().set_locked(locked)
+        self._air_rwr_overlay().set_locked(locked)
+        self._air_info_overlay().set_locked(locked)
 
     def _rwr_refresh(self) -> None:
         status = rwr.ocr_status()
@@ -787,21 +858,10 @@ class ToolsPage(QWidget):
             self.rwr_status.setText(f"Windows OCR 可用 · 语言 {status.get('language')}")
         else:
             self.rwr_status.setText(status.get("note") or "Windows OCR 不可用")
-
-        overlay = getattr(self.ctx, "rwr_overlay", None)
-        if overlay is not None and overlay.isVisible():
-            codes = getattr(overlay, "_codes", [])
-            self.rwr_current.setText(
-                "当前识别：" + (" ｜ ".join(rwr.format_code(code) for code in codes)
-                               if codes else "未识别到代号")
-            )
-
-        region = self.ctx.settings.get("rwr_region")
-        if isinstance(region, (list, tuple)) and len(region) == 4:
-            x, y, w, h = (int(v) for v in region)
-            self.rwr_region_label.setText(f"已选择区域：X {x}  Y {y}  宽 {w}  高 {h}")
+        self._air_refresh_labels()
         self.rwr_lock.blockSignals(True)
-        self.rwr_lock.setChecked(bool(self.ctx.settings.get("rwr_locked", False)))
+        self.rwr_lock.setChecked(bool(self.ctx.settings.get("air_rwr_locked",
+                                                           self.ctx.settings.get("rwr_locked", False))))
         self.rwr_lock.blockSignals(False)
 
     def _poll_tail(self) -> None:

@@ -59,6 +59,12 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
   表里没有的代号（例如截图里的 NVL）如实显示"未收录"。
   首次使用需要框选一次 RWR 区域，之后悬浮窗可拖动，也可锁定为鼠标穿透。
 
+### WT空战辅助 0.0.2
+
+- 两个悬浮窗各自限制在框选的矩形内：右上角 RWR 解码结果（可折叠），左下角当前座机数据。
+- 座机数据：最大速度、极速海拔、最大升限、起飞滑跑距离、权重、等级、国家、名字、机体最大过载 + / -。
+- 数据源是中文 Wiki 的 Specs-Avia-Flight（仅 180 架填了）；RCS 和飞行员未升级过载没有公开数值，如实显示"无公开数据"。
+
 ### Notes
 
 - The penetration panel is a **comparison of published numbers, not a

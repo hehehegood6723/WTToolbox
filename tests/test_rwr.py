@@ -197,7 +197,7 @@ page.resize(1180, 780)
 page.show()
 pump(14)
 labels = [page.subnav.nav.item(i).text() for i in range(page.subnav.nav.count())]
-check("the tools page lists the RWR overlay", any("RWR" in text for text in labels), str(labels))
+check("the tools page lists the RWR overlay", any("空战辅助" in text for text in labels), str(labels))
 check("the OCR status is shown to the user", "OCR" in page.rwr_status.text(),
       page.rwr_status.text())
 check("the reference table is populated", page.rwr_current is not None)

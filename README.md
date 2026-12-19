@@ -37,7 +37,7 @@
 </tr>
 <tr>
 <td align="center"><b>音效模组</b><br>安装前自动备份，可一键完整回滚</td>
-<td align="center"><b>工具箱</b><br>图形配置 / 磁盘清理 / 日志 / 自检 / 回收站 / RWR 悬浮窗</td>
+<td align="center"><b>工具箱</b><br>图形配置 / 磁盘清理 / 日志 / 自检 / 回收站 / WT空战辅助 0.0.2</td>
 </tr>
 <tr>
 <td width="50%"><img src="docs/screenshots/page_library_light.png" alt="信息库"></td>
@@ -281,7 +281,7 @@ Get-Content "$env:APPDATA\WTToolbox\logs\selftest.txt"
 > Wiki 未显式标注，由列位置推导，界面会标注哪些是推导的。
 
 
-### RWR 悬浮窗
+### WT空战辅助 0.0.2（RWR 悬浮窗 + 座机数据）
 
 - 悬浮窗**只画文字**，背景完全透明，可拖动，可锁定为鼠标穿透；不遮挡对局画面。
 - 用 **Windows 自带的 OCR** 读你屏幕上本来就显示的雷达告警代号（如 J10、ADS、AAA），
@@ -291,6 +291,14 @@ Get-Content "$env:APPDATA\WTToolbox\logs\selftest.txt"
 - 首次使用在「工具箱 → RWR 悬浮窗」里**框选 RWR 区域**，之后按 Esc 之外随时可重新框选。
 - 对照表来自中文 Wiki 的「RWR 显示威胁对应类型」，可用 	ools/build_rwr_types.py 重新抓取。
 - 依赖 Windows 10/11 自带的 OCR 语言包（中文/英文系统默认都有）。
+
+
+- **0.0.2 版新增**：悬浮窗限制在你框选的两块矩形内——**右上角显示 RWR 解码结果**（可点 ▾/▸ 折叠，
+  不会向下盖住雷达界面），**左下角显示当前座机数据**（最大速度、极速海拔、最大升限、起飞滑跑距离、
+  权重、等级、国家、名字、机体最大过载 + / -）。
+- 座机数据来自中文 Wiki 的 Specs-Avia-Flight 模板和「机体限制」表（按 载具ID 精确匹配）。
+  **只有 180 辆飞机填了这个模板**，其余显示"中文 Wiki 未填此机"。
+  **RCS** 与**飞行员未升级最大过载**在公开资料里没有数值（后者取决于乘员技能），如实显示"无公开数据"，不编造。
 
 ### 穿深对照
 
