@@ -9,3 +9,8 @@ PySide6-Essentials==6.11.2
 # shiboken6 is PySide6's binding layer and is pulled in automatically; pinned
 # here so a version mismatch cannot silently break the Qt objects.
 shiboken6==6.11.2
+
+# Windows Runtime binding, used for the OCR engine built into Windows
+# (the RWR overlay reads the radar-warning symbols off the screen).
+# It ships a large _winrt.pyd, which is why the packaged exe grew.
+winsdk==1.0.0b10

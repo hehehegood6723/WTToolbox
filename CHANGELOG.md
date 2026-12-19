@@ -50,6 +50,15 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
   stay in the tooltip.  The 103 vehicles the database does not cover fall back to
   English rather than showing an invented translation.
 
+### Added
+
+- **RWR 悬浮窗**：只用文字显示的透明悬浮窗，用 Windows 自带 OCR 读屏幕上的雷达告警代号
+  （J10、ADS、AAA 等），列出可能对应的载具，最多三种（超出显示"等 N 种"）。
+  只看屏幕像素，不读内存、不注入、不自动操作。代号对照表来自中文 Wiki 的
+  「RWR 显示威胁对应类型」（33 条，	ools/build_rwr_types.py 可重抓）；
+  表里没有的代号（例如截图里的 NVL）如实显示"未收录"。
+  首次使用需要框选一次 RWR 区域，之后悬浮窗可拖动，也可锁定为鼠标穿透。
+
 ### Notes
 
 - The penetration panel is a **comparison of published numbers, not a

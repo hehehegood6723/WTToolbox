@@ -44,6 +44,30 @@ def _looks_like_install(root: str) -> bool:
     return os.path.isfile(os.path.join(root, "config.blk"))
 
 
+def _scan_drives() -> str:
+    """Find an install whose folder was renamed (e.g. ``WarThunder 正版``).
+
+    The fixed candidates above cover the normal layouts; a player who keeps two
+    copies side by side often renames a folder, so also look for a
+    ``WarThunder*`` directory on each drive, and its ``WarThunder`` child.
+    """
+    for letter in "CDEFGHIJ":
+        base = f"{letter}:\\"
+        if not os.path.isdir(base):
+            continue
+        try:
+            entries = list(os.scandir(base))
+        except OSError:
+            continue
+        for entry in entries:
+            if not entry.is_dir() or not entry.name.lower().startswith("warthunder"):
+                continue
+            for candidate in (entry.path, os.path.join(entry.path, "WarThunder")):
+                if _looks_like_install(candidate):
+                    return candidate
+    return ""
+
+
 def find_game() -> str:
     """Return the install directory, or ``""`` when there is none."""
     override = os.environ.get("WTTOOLBOX_GAME", "").strip()
@@ -53,7 +77,7 @@ def find_game() -> str:
     for candidate in CANDIDATES:
         if _looks_like_install(candidate):
             return candidate
-    return ""
+    return _scan_drives()
 
 
 #: The detected install (may not exist), and the safe placeholder to join onto.

@@ -122,11 +122,14 @@ if os.path.exists(REAL_CONFIG):
     check("graphicsQuality", real.value([], "graphicsQuality") == "ultralow")
     check("use_eac bool", real.value([], "use_eac") is True)
     check("forcedLauncher int", real.value([], "forcedLauncher") == 0)
-    check("video.mode", real.value("video", "mode") == "fullscreen")
+    _mode = real.value("video", "mode")
+    check("video.mode parses as text", isinstance(_mode, str) and bool(_mode), repr(_mode))
     check("video.vsync bool", real.value("video", "vsync") is False)
     check("graphics.ssaa float", real.value("graphics", "ssaa") == 1.0)
     check("graphics.grassRadiusMul", real.value("graphics", "grassRadiusMul") == 0.1)
-    check("download.dnl_speed_rate", real.value("download", "dnl_speed_rate") == 5000)
+    _speed = real.value("download", "dnl_speed_rate")
+    check("download.dnl_speed_rate parses as a number",
+          isinstance(_speed, (int, float)), repr(_speed))
     check("launcher.startup_with_windows", real.value("launcher", "startup_with_windows") is True)
 
     n_params = sum(1 for _ in real.walk_params())

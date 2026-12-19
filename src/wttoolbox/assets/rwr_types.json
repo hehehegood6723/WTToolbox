@@ -1,0 +1,343 @@
+{
+ "generated_at": "2026-12-20 01:20:10",
+ "source": "https://wiki.biligame.com/warthunder/雷达告警接收器 (RWR 显示威胁对应类型)",
+ "note": "Symbol -> radar kind, carrying vehicles and radar name, as listed on the wiki. The overlay shows at most three vehicles per symbol.",
+ "count": 33,
+ "types": {
+  "9K3": {
+   "code": "9K3",
+   "kind": "防空载具",
+   "vehicles": [
+    "道尔-M1",
+    "HQ-17"
+   ],
+   "radar": "9K330 TA/TT HQ-17 TA/TT"
+  },
+  "93": {
+   "code": "93",
+   "kind": "防空载具",
+   "vehicles": [
+    "黄蜂 AK(M) (所有载具)"
+   ],
+   "radar": "9K33 TA/TT"
+  },
+  "RLD": {
+   "code": "RLD",
+   "kind": "防空载具",
+   "vehicles": [
+    "AMX-30/罗兰 1",
+    "FlaRakRad"
+   ],
+   "radar": "罗兰 TT"
+  },
+  "CRT": {
+   "code": "CRT",
+   "kind": "防空载具",
+   "vehicles": [
+    "ItO 90M"
+   ],
+   "radar": "响尾蛇 TA/TT"
+  },
+  "2S6": {
+   "code": "2S6",
+   "kind": "防空载具",
+   "vehicles": [
+    "2S6",
+    "PGZ09"
+   ],
+   "radar": "1RL114 TA/TT PGZ-09 TA/TT"
+  },
+  "S1": {
+   "code": "S1",
+   "kind": "防空载具",
+   "vehicles": [
+    "铠甲-S1"
+   ],
+   "radar": "1RS1"
+  },
+  "ADS": {
+   "code": "ADS",
+   "kind": "防空载具",
+   "vehicles": [
+    "ADATS",
+    "M113/ADATS"
+   ],
+   "radar": "ADATS TA"
+  },
+  "ASR": {
+   "code": "ASR",
+   "kind": "防空载具",
+   "vehicles": [
+    "ASRAD-R"
+   ],
+   "radar": "ASRAD TA"
+  },
+  "M21": {
+   "code": "M21",
+   "kind": "飞机",
+   "vehicles": [
+    "米格-21 SPS-K",
+    "米格-21MF",
+    "米格-21bis-SAU",
+    "米格-21bis (蓝天-M)",
+    "米格-21PFM",
+    "米格-21S (R-13-300)",
+    "米格-21SMT",
+    "米格-21bis",
+    "歼-7D",
+    "歼-8B"
+   ],
+   "radar": "CD-30 蓝宝石-21 JL-7A 208A 型"
+  },
+  "M23": {
+   "code": "M23",
+   "kind": "飞机",
+   "vehicles": [
+    "米格-23 (所有载具)"
+   ],
+   "radar": "蓝宝石-23"
+  },
+  "M29": {
+   "code": "M29",
+   "kind": "飞机",
+   "vehicles": [
+    "米格-21bis-SAU",
+    "米格-29",
+    "米格-29G",
+    "苏-27",
+    "苏-27SM",
+    "苏-33",
+    "歼-11",
+    "歼-11A",
+    "雅克-141",
+    "米格-29SMT"
+   ],
+   "radar": "N019 N001 N010"
+  },
+  "S34": {
+   "code": "S34",
+   "kind": "飞机",
+   "vehicles": [
+    "苏-34"
+   ],
+   "radar": "V004"
+  },
+  "F4": {
+   "code": "F4",
+   "kind": "飞机",
+   "vehicles": [
+    "F-4E",
+    "F-4F 早期型",
+    "F-4F",
+    "F-4EJ",
+    "F-4EJ ADTW",
+    "重锤",
+    "F-4J",
+    "F-4S 鬼怪 II",
+    "鬼怪 FGR.2",
+    "鬼怪 FG.1",
+    "F-4J(UK)"
+   ],
+   "radar": "AN/APQ-72 AN/APQ-120 AN/APG-59"
+  },
+  "F5": {
+   "code": "F5",
+   "kind": "飞机",
+   "vehicles": [
+    "F-5E",
+    "F-5E FCU",
+    "F-5T SCU",
+    "F-111C",
+    "F-111F"
+   ],
+   "radar": "AN/APQ-159"
+  },
+  "F14": {
+   "code": "F14",
+   "kind": "飞机",
+   "vehicles": [
+    "F-14 (所有载具)"
+   ],
+   "radar": "AN/AWG-9"
+  },
+  "F15": {
+   "code": "F15",
+   "kind": "飞机",
+   "vehicles": [
+    "F-15A",
+    "F-15C MSIP II",
+    "F-15J",
+    "F-15J(M)",
+    "战隼",
+    "战隼改进型",
+    "F-16C",
+    "F-16C 闪电 II",
+    "F-16D 闪电 II",
+    "AJ 37",
+    "AJS 37"
+   ],
+   "radar": "AN/APG-63 AN/APG-68 PS-37"
+  },
+  "F16": {
+   "code": "F16",
+   "kind": "飞机",
+   "vehicles": [
+    "F-16A",
+    "F-16A ADF",
+    "F-4EJ 改",
+    "F-16AJ",
+    "F-16A OCU",
+    "F-16A MLU",
+    "F-16AM",
+    "鹰",
+    "歼-8F"
+   ],
+   "radar": "AN/APG-66 Type 1492"
+  },
+  "F18": {
+   "code": "F18",
+   "kind": "飞机",
+   "vehicles": [
+    "AV-8B+",
+    "F-4F KWS LV",
+    "F-20A"
+   ],
+   "radar": "AN/APG-65 AN/APG-67"
+  },
+  "TRF": {
+   "code": "TRF",
+   "kind": "飞机",
+   "vehicles": [
+    "狂风 F.3",
+    "狂风 F.3 后期型",
+    "狂风 ADV"
+   ],
+   "radar": "AI.24 猎狐者 2G/3G 型"
+  },
+  "HRR": {
+   "code": "HRR",
+   "kind": "飞机",
+   "vehicles": [
+    "海鹞 FRS.1 早期型",
+    "海鹞 FRS.1"
+   ],
+   "radar": "费兰蒂 蓝狐"
+  },
+  "M2K": {
+   "code": "M2K",
+   "kind": "飞机",
+   "vehicles": [
+    "幻影 2000C-S4",
+    "幻影 2000C-S5",
+    "幻影 2000-5F",
+    "幻影 2000-5Ei"
+   ],
+   "radar": "汤姆孙-CSF RDI 泰雷兹 RDY"
+  },
+  "J39": {
+   "code": "J39",
+   "kind": "飞机",
+   "vehicles": [
+    "JAS 39 (所有载具)",
+    "海鹞 FA.2"
+   ],
+   "radar": "PS-05 费兰蒂 蓝雌狐"
+  },
+  "EF2K": {
+   "code": "EF2K",
+   "kind": "飞机",
+   "vehicles": [
+    "EF-2000",
+    "台风 FGR.4",
+    "F-2000A"
+   ],
+   "radar": "CAPTOR-M"
+  },
+  "RFL": {
+   "code": "RFL",
+   "kind": "飞机",
+   "vehicles": [
+    "阵风 C F3"
+   ],
+   "radar": "泰雷兹 RBE2 AESA"
+  },
+  "J17": {
+   "code": "J17",
+   "kind": "飞机",
+   "vehicles": [
+    "JF-17"
+   ],
+   "radar": "KLJ-7"
+  },
+  "C10": {
+   "code": "C10",
+   "kind": "飞机",
+   "vehicles": [
+    "幼狮 C.10"
+   ],
+   "radar": "ELTA EL/M-2052"
+  },
+  "J10": {
+   "code": "J10",
+   "kind": "飞机",
+   "vehicles": [
+    "J-10C",
+    "J10A"
+   ],
+   "radar": "KLJ-10A/1473型"
+  },
+  "MSL": {
+   "code": "MSL",
+   "kind": "其他",
+   "vehicles": [],
+   "radar": "-",
+   "description": "主动雷达弹跟踪告警"
+  },
+  "AAA": {
+   "code": "AAA",
+   "kind": "其他",
+   "vehicles": [],
+   "radar": "防空载具的各类雷达",
+   "description": "防空载具扫描、跟踪告警"
+  },
+  "Naval": {
+   "code": "Naval",
+   "kind": "其他",
+   "vehicles": [],
+   "radar": "水面舰艇的各类雷达",
+   "description": "水面舰艇扫描、跟踪告警"
+  },
+  "AI": {
+   "code": "AI",
+   "kind": "其他",
+   "vehicles": [],
+   "radar": "各类机载雷达",
+   "description": "机载雷达扫描、跟踪告警"
+  },
+  "Attacker": {
+   "code": "Attacker",
+   "kind": "其他",
+   "vehicles": [
+    "苏-24M",
+    "F-111A",
+    "狂风 IDS (WTD61)",
+    "狂风 IDS ASSTA1",
+    "狂风 IDS MFG",
+    "狂风 GR.1",
+    "狂风 GR.4",
+    "狂风 IDS",
+    "狂风 IDS 1995 型"
+   ],
+   "radar": "猎户座 AN/APQ-113 ARI 23274"
+  },
+  "S125": {
+   "code": "S125",
+   "kind": "其他",
+   "vehicles": [
+    "S-125“涅瓦河”地空导弹",
+    "(萨姆-3)"
+   ],
+   "radar": "4R-90-Yatagan"
+  }
+ }
+}

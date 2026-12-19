@@ -128,7 +128,10 @@ foreach ($module in @(
     'wttoolbox.ui.pages.home', 'wttoolbox.ui.pages.sound', 'wttoolbox.ui.pages.tools',
     'wttoolbox.ui.pages.library', 'wttoolbox.ui.pages.settings',
     'wttoolbox.ui.pages.vehicles', 'wttoolbox.ui.pages.stats',
-    'wttoolbox.ui.dialogs.config_editor', 'wttoolbox.ui.dialogs.vehicle_picker'
+    'wttoolbox.ui.pages.techtree', 'wttoolbox.ui.rwr_overlay',
+    'wttoolbox.ui.dialogs.config_editor', 'wttoolbox.ui.dialogs.vehicle_picker',
+    'winsdk.windows.media.ocr', 'winsdk.windows.graphics.imaging',
+    'winsdk.windows.storage.streams'
 )) {
     $arguments.Add('--hidden-import'); $arguments.Add($module)
 }

@@ -161,7 +161,8 @@ def selftest_report() -> tuple[int, str]:
         "wttoolbox.core.mapnames",
         "wttoolbox.core.news",
         "wttoolbox.core.replays",
-        "wttoolbox.core.settings",
+        "wttoolbox.core.rwr",
+    "wttoolbox.core.settings",
         "wttoolbox.core.penetration",
     "wttoolbox.core.soundmods",
     "wttoolbox.core.techtree",
@@ -182,6 +183,7 @@ def selftest_report() -> tuple[int, str]:
         "wttoolbox.ui.pages.vehicles",
         "wttoolbox.ui.pages.stats",
     "wttoolbox.ui.pages.techtree",
+    "wttoolbox.ui.rwr_overlay",
         "wttoolbox.ui.dialogs.config_editor",
         "wttoolbox.ui.dialogs.vehicle_picker",
     ]
@@ -196,6 +198,19 @@ def selftest_report() -> tuple[int, str]:
     add("")
 
     add("--- 功能冒烟 ---")
+    def _ocr_probe() -> bool:
+        """Engine present *and* a real recognition round-trip works.
+
+        Loading the engine is not enough - the bitmap pipeline lives in other
+        projection modules (graphics.imaging, storage.streams), and a frozen
+        build that dropped one of them would only fail when the first frame is
+        read.  A tiny blank image exercises the whole path.
+        """
+        module = importlib.import_module("wttoolbox.core.rwr")
+        if module.ocr_status().get("available") is not True:
+            return False
+        return isinstance(module.recognize(bytes(48 * 48 * 4), 48, 48), list)
+
     checks = [
         ("blk 解析器",
          lambda: importlib.import_module("wttoolbox.core.blk")
@@ -207,6 +222,7 @@ def selftest_report() -> tuple[int, str]:
          lambda: importlib.import_module("wttoolbox.core.settings").Settings().get("theme") in ("light", "dark")),
         ("进程枚举",
          lambda: len(importlib.import_module("wttoolbox.core.winutil").find_processes()) > 0),
+        ("Windows OCR", _ocr_probe),
         ("游戏目录检测",
          lambda: isinstance(
              importlib.import_module("wttoolbox.core.gamepath").detect_registry(), list)),

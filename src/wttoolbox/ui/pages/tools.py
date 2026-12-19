@@ -39,6 +39,8 @@ from ...core import (
 )
 from ...core import cleaner, trash
 from .. import icons, theme, widgets
+from ..rwr_overlay import RegionSelector, RwrOverlay
+from ...core import rwr
 
 __all__ = ["ToolsPage"]
 
@@ -75,6 +77,7 @@ class ToolsPage(QWidget):
         self.subnav.add_page("日志查看", self._build_log_tool(), icon_name="text")
         self.subnav.add_page("完整性自检", self._build_check_tool(), icon_name="shield")
         self.subnav.add_page("回收站", self._build_trash_tool(), icon_name="trash")
+        self.subnav.add_page("RWR 悬浮窗", self._build_rwr_tool(), icon_name="crosshair")
 
         outer.addWidget(self.subnav)
 
@@ -685,6 +688,121 @@ class ToolsPage(QWidget):
                 f"—— 已加载 {os.path.basename(log_file.path)} 的最后 {winutil.human_size(min(log_file.size, 512 * 1024))} ——",
                 "DEBUG",
             )
+
+
+    # =========================================================== 6. RWR overlay ==
+    def _build_rwr_tool(self) -> QWidget:
+        page = widgets.ScrollColumn()
+        card = widgets.Card(
+            "RWR 悬浮窗",
+            "读取屏幕上的雷达告警代号，列出可能对应的载具（最多 3 种）；只读屏幕像素",
+            icon_name="crosshair",
+        )
+        self.rwr_status = widgets.make_label("正在检查 Windows OCR…", "Muted")
+        card.add(self.rwr_status)
+
+        row = QHBoxLayout()
+        row.setSpacing(9)
+        row.addWidget(
+            widgets.primary_button("框选 RWR 区域", "search", self._rwr_select_region)
+        )
+        row.addWidget(
+            widgets.ghost_button("显示悬浮窗", "eye", lambda: self._rwr_show(True))
+        )
+        row.addWidget(
+            widgets.ghost_button("隐藏悬浮窗", "eye", lambda: self._rwr_show(False))
+        )
+        row.addStretch(1)
+        card.add_layout(row)
+
+        self.rwr_lock = widgets.CheckBox("锁定悬浮窗（鼠标穿透，不能拖动）")
+        self.rwr_lock.toggled.connect(self._rwr_set_locked)
+        card.add(self.rwr_lock)
+
+        self.rwr_region_label = widgets.make_label("尚未选择区域", "Faint")
+        card.add(self.rwr_region_label)
+
+        self.rwr_current = widgets.make_label("未识别到代号", "Muted")
+        self.rwr_current.setWordWrap(True)
+        card.add(self.rwr_current)
+        page.add(card)
+
+        ref = widgets.Card("对照表", "来自中文 Wiki 的「RWR 显示威胁对应类型」表")
+        table = widgets.selectable_table(
+            ["代号", "类型", "可能载具", "对应雷达"],
+            stretch_column=2,
+            row_height=26,
+        )
+        table.setMinimumHeight(260)
+        for code, entry in sorted(rwr.table().items()):
+            row_index = table.rowCount()
+            table.insertRow(row_index)
+            vehicles = "，".join(entry.vehicles[:3])
+            if len(entry.vehicles) > 3:
+                vehicles += f" 等{len(entry.vehicles)}种"
+            cells = [entry.code, entry.kind, vehicles or entry.description, entry.radar]
+            for column, value in enumerate(cells):
+                table.setItem(row_index, column, QTableWidgetItem(value))
+        ref.add(table)
+        page.add(ref)
+        return page
+
+    def _rwr_overlay(self) -> RwrOverlay:
+        overlay = getattr(self.ctx, "rwr_overlay", None)
+        if overlay is None:
+            overlay = RwrOverlay(self.ctx)
+            self.ctx.rwr_overlay = overlay
+        return overlay
+
+    def _rwr_select_region(self) -> None:
+        selector = RegionSelector(self._rwr_region_chosen)
+        selector.start()
+
+    def _rwr_region_chosen(self, rect) -> None:
+        if rect is None:
+            self.ctx.notify(self, "已取消框选", "info")
+            return
+        self.ctx.settings.set("rwr_region", list(rect))
+        x, y, w, h = rect
+        self.rwr_region_label.setText(f"已选择区域：X {x}  Y {y}  宽 {w}  高 {h}")
+        self.ctx.notify(self, "已保存 RWR 区域", "success")
+        self._rwr_show(True)
+
+    def _rwr_show(self, show: bool) -> None:
+        overlay = self._rwr_overlay()
+        if show:
+            overlay.start()
+            self.ctx.notify(self, "悬浮窗已显示", "success")
+            self._rwr_refresh()
+        else:
+            overlay.stop()
+            self.ctx.notify(self, "悬浮窗已隐藏", "info")
+
+    def _rwr_set_locked(self, locked: bool) -> None:
+        self._rwr_overlay().set_locked(locked)
+
+    def _rwr_refresh(self) -> None:
+        status = rwr.ocr_status()
+        if status.get("available"):
+            self.rwr_status.setText(f"Windows OCR 可用 · 语言 {status.get('language')}")
+        else:
+            self.rwr_status.setText(status.get("note") or "Windows OCR 不可用")
+
+        overlay = getattr(self.ctx, "rwr_overlay", None)
+        if overlay is not None and overlay.isVisible():
+            codes = getattr(overlay, "_codes", [])
+            self.rwr_current.setText(
+                "当前识别：" + (" ｜ ".join(rwr.format_code(code) for code in codes)
+                               if codes else "未识别到代号")
+            )
+
+        region = self.ctx.settings.get("rwr_region")
+        if isinstance(region, (list, tuple)) and len(region) == 4:
+            x, y, w, h = (int(v) for v in region)
+            self.rwr_region_label.setText(f"已选择区域：X {x}  Y {y}  宽 {w}  高 {h}")
+        self.rwr_lock.blockSignals(True)
+        self.rwr_lock.setChecked(bool(self.ctx.settings.get("rwr_locked", False)))
+        self.rwr_lock.blockSignals(False)
 
     def _poll_tail(self) -> None:
         if self._tailer is None or self._log_selected is None:
