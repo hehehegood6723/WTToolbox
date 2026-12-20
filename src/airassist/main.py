@@ -51,12 +51,20 @@ BASE = os.path.dirname(os.path.abspath(__file__))
 
 
 def asset(name: str) -> str:
-    """Locate a bundled file in source, onedir and onefile builds alike."""
-    for folder in (
+    """Locate a bundled file in source, onedir and onefile builds alike.
+
+    This app's own assets must win over WTToolbox's: both ship an `icon.ico`
+    and the toolkit's old orange one was being picked up for the window.
+    """
+    folders = []
+    if getattr(sys, "frozen", False):
+        folders.append(os.path.join(BASE, "airassist", "assets"))
+    folders += [
         os.path.join(BASE, "assets"),
         os.path.join(BASE, "airassist", "assets"),
         os.path.join(os.path.dirname(BASE), "assets"),
-    ):
+    ]
+    for folder in folders:
         candidate = os.path.join(folder, name)
         if os.path.isfile(candidate):
             return candidate
@@ -79,17 +87,7 @@ class Cover(QWidget):
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._pixmap = QPixmap(asset("cover.png"))
-        self.setMinimumHeight(150)
-        policy = QSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
-        policy.setHeightForWidth(True)
-        self.setSizePolicy(policy)
-
-    def hasHeightForWidth(self) -> bool:  # noqa: N802
-        return True
-
-    def heightForWidth(self, width: int) -> int:  # noqa: N802
-        # keep the artwork's 1200:620 ratio so the aircraft is never cropped
-        return max(150, round(width * 620 / 1200))
+        self.setFixedHeight(340)
 
     def paintEvent(self, event) -> None:  # noqa: N802
         if self._pixmap.isNull():
@@ -100,8 +98,9 @@ class Cover(QWidget):
         path = QPainterPath()
         path.addRoundedRect(self.rect(), 14, 14)
         painter.setClipPath(path)
+        # fit the whole artwork, never crop the aircraft
         scaled = self._pixmap.scaled(
-            self.size(), Qt.KeepAspectRatioByExpanding, Qt.SmoothTransformation
+            self.size(), Qt.KeepAspectRatio, Qt.SmoothTransformation
         )
         painter.drawPixmap(
             int((self.width() - scaled.width()) / 2),
@@ -122,7 +121,7 @@ class ControlWindow(QWidget):
         icon = asset("icon.ico")
         if os.path.isfile(icon):
             self.setWindowIcon(QIcon(icon))
-        self.resize(720, 800)
+        self.resize(980, 560)
         self.setStyleSheet(
             """
             QWidget { background: #12161f; color: #e8ecf3; font-size: 13px; }
@@ -141,7 +140,7 @@ class ControlWindow(QWidget):
         root.setContentsMargins(16, 16, 16, 16)
         root.setSpacing(10)
 
-        root.addWidget(Cover(self))
+        # the artwork is the app icon; no in-window banner
 
         row = QHBoxLayout()
         row.setSpacing(8)
@@ -291,6 +290,9 @@ def main() -> int:
     app.setApplicationName(APP_NAME)
     app.setApplicationDisplayName(APP_NAME)
     theme.apply_theme(app, theme.DARK)
+    icon_path = asset("icon.ico")
+    if os.path.isfile(icon_path):
+        app.setWindowIcon(QIcon(icon_path))
     settings = Settings(os.path.join(data_dir(), "settings.json"))
     ctx = AppContext(settings)
     window = ControlWindow(ctx)
