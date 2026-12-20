@@ -81,6 +81,60 @@ def data_dir() -> str:
     return path
 
 
+def detect_aircraft_from_screen() -> str:
+    """Read the aircraft name off the screen (scoreboard, spawn list, hangar...).
+
+    The game does not expose the vehicle you are in to other programs - the
+    client log is encrypted and replays only exist after the battle - so the
+    only honest source is what the screen already shows.  Every known Chinese
+    and English aircraft name is looked for in the OCR text; the longest match
+    wins, so "歼-11B" is not mistaken for "歼-11".
+    """
+    try:
+        from PySide6.QtGui import QGuiApplication, QImage
+
+        from wttoolbox.core import rwr, techtree
+
+        screen = QGuiApplication.primaryScreen()
+        if screen is None:
+            return ""
+        pixmap = screen.grabWindow(0)
+        if pixmap.isNull():
+            return ""
+        image = pixmap.toImage()
+        if image.isNull():
+            return ""
+        scaled = image
+        if scaled.width() < 700:
+            scaled = scaled.scaled(scaled.width() * 2, scaled.height() * 2)
+        if scaled.format() != QImage.Format_ARGB32:
+            scaled = scaled.convertToFormat(QImage.Format_ARGB32)
+        pointer = scaled.constBits()
+        raw = bytes(pointer[: scaled.sizeInBytes()])
+        lines = rwr.recognize(raw, scaled.width(), scaled.height())
+        text = "".join(lines).replace(" ", "").upper()
+        if not text:
+            return ""
+        best = ""
+        for slug, name in techtree.names_zh().items():
+            key = name.replace(" ", "").upper()
+            if len(key) >= 3 and key in text and len(key) > len(best):
+                best = key
+                best_slug = slug
+        if best:
+            return best_slug
+        from wttoolbox.core import aircraft as air
+
+        for slug, record in air._index().items():
+            name = (record.get("name") or "").replace(" ", "").upper()
+            if len(name) >= 4 and name in text and len(name) > len(best):
+                best = name
+                best_slug = slug
+        return best_slug if best else ""
+    except Exception:  # noqa: BLE001
+        return ""
+
+
 class Cover(QWidget):
     """The cover art, rounded and always scaled to the window width."""
 
@@ -124,15 +178,16 @@ class ControlWindow(QWidget):
         self.resize(980, 560)
         self.setStyleSheet(
             """
-            QWidget { background: #12161f; color: #e8ecf3; font-size: 13px; }
-            QPushButton { background: #1e2634; border: 1px solid #2c3648;
-                          border-radius: 8px; padding: 7px 10px; color: #e8ecf3;
+            QWidget { background: #0b1220; color: #dbe6f5; font-size: 13px; }
+            QPushButton { background: #16233a; border: 1px solid #2a3d5c;
+                          border-radius: 8px; padding: 7px 10px; color: #dbe6f5;
                           font-size: 12px; }
-            QPushButton:hover { background: #263042; }
-            QPushButton#primary { background: #e08a2c; color: #14181f; font-weight: bold; }
-            QLabel#hint { color: #8d99ad; font-size: 12px; }
-            QLabel#value { color: #c9d4e4; }
-            QCheckBox { color: #c9d4e4; }
+            QPushButton:hover { background: #1d2f4c; border-color: #3c5e8c; }
+            QPushButton#primary { background: #2f7bd6; color: #f4f9ff; font-weight: bold; }
+            QPushButton#primary:hover { background: #3a88e6; }
+            QLabel#hint { color: #7f95b3; font-size: 12px; }
+            QLabel#value { color: #b9cbe4; }
+            QCheckBox { color: #b9cbe4; }
             """
         )
 
@@ -151,9 +206,9 @@ class ControlWindow(QWidget):
 
         row2 = QHBoxLayout()
         row2.setSpacing(8)
-        row2.addWidget(self._button("选择当前战机", self._pick_aircraft, primary=True))
-        row2.addWidget(self._button("显示悬浮窗", lambda: self._show(True)))
-        row2.addWidget(self._button("隐藏悬浮窗", lambda: self._show(False)))
+        row2.addWidget(self._button("开启悬浮窗", self._start, primary=True))
+        row2.addWidget(self._button("关闭悬浮窗", lambda: self._show(False)))
+        row2.addWidget(self._button("重新识别当前战机", self._detect_aircraft))
         root.addLayout(row2)
 
         self.lock = QCheckBox("锁定悬浮窗（鼠标穿透，不能拖动/折叠）")
@@ -169,8 +224,9 @@ class ControlWindow(QWidget):
         root.addStretch(1)
 
         hint = QLabel(
-            "只用屏幕像素：不读游戏内存、不注入、不自动操作。"
-            "右上角框可点 ▾/▸ 折叠；两个框都只能待在你框选的矩形内。"
+            "只读屏幕像素：不读游戏内存、不注入、不自动操作。"
+            "点「开启悬浮窗」会自动读取当前战机并显示两块区域；"
+            "右上角可点 ▾/▸ 折叠；若读不到机型，按 Tab 打开计分板或回到机库后再点「重新识别当前战机」。"
         )
         hint.setObjectName("hint")
         hint.setWordWrap(True)
@@ -222,16 +278,25 @@ class ControlWindow(QWidget):
             done, hint=f"拖动框选{label}（悬浮窗只能待在这块里）　·　Esc 取消"
         ).start()
 
-    def _pick_aircraft(self) -> None:
-        current = self.settings.get("air_aircraft") or ""
-        dialog = VehiclePickerDialog(
-            self.ctx, self, title="选择当前驾驶的战机",
-            initial=wtdata.find(current) if current else None,
-            same_class_as=None,
-        )
-        if dialog.exec() != VehiclePickerDialog.Accepted or dialog.selected is None:
-            return
-        self.settings.set("air_aircraft", dialog.selected.slug)
+    def _detect_aircraft(self) -> str:
+        slug = detect_aircraft_from_screen()
+        if slug:
+            self.settings.set("air_aircraft", slug)
+            if self._info is not None:
+                self._info.refresh()
+        self._refresh()
+        return slug
+
+    def _start(self) -> None:
+        """One click: recognise the aircraft, then show both boxes."""
+        slug = detect_aircraft_from_screen()
+        if not slug:
+            slug = self.settings.get("air_aircraft") or ""
+        else:
+            self.settings.set("air_aircraft", slug)
+        rwr_overlay, info_overlay = self._overlays()
+        rwr_overlay.start()
+        info_overlay.start()
         if self._info is not None:
             self._info.refresh()
         self._refresh()
